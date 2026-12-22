@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Energy Prediction</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+        body {
+            background-color: #f5f6f8;
+            color: #212529;
+        }
+
+        .main-container {
+            max-width: 800px;
+        }
+
+        .navbar {
+            background-color: #212529;
+        }
+
+        .card {
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .prediction-value {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #0d6efd;
+            line-height: 1.2;
+        }
+
+        .prediction-unit {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0d6efd;
+        }
+
+        .identifier {
+            font-family: monospace;
+            overflow-wrap: anywhere;
+        }
+
+        .energy-icon {
+            color: #ffc107;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Barra superior -->
+    <nav class="navbar navbar-dark py-3">
+        <div class="container main-container">
+
+            <span class="navbar-brand mb-0">
+                <span class="energy-icon">⚡</span>
+                Energy Prediction
+            </span>
+
+        </div>
+    </nav>
+
+    <main class="container main-container py-5">
+
+        <!-- Solicitar predicción -->
+        <section class="card p-4 mb-4">
+
+            <h1 class="h4 mb-3">
+                Predicción de consumo energético
+            </h1>
+
+            <p class="text-secondary">
+                Consulta los datos recientes de consumo eléctrico
+                y calcula una predicción mediante el modelo
+                de inteligencia artificial.
+            </p>
+
+            <button
+                id="predictButton"
+                class="btn btn-primary btn-lg w-100"
+                onclick="predict()"
+            >
+                Solicitar predicción
+            </button>
+
+            <div
+                id="loading"
+                class="text-center text-secondary mt-3 d-none"
+                role="status"
+            >
+                <span
+                    class="spinner-border spinner-border-sm"
+                    aria-hidden="true"
+                ></span>
+                Procesando datos...
+            </div>
+
+        </section>
+
+        <!-- Mensaje de error -->
+        <div
+            id="error"
+            class="alert alert-danger d-none"
+            role="alert"
+        ></div>
+
+        <!-- Resultado de la predicción -->
+        <section class="card p-4">
+
+            <h2 class="h6 text-secondary">
+                CONSUMO PREDICHO
+            </h2>
+
+            <div class="d-flex align-items-baseline gap-2"
+                 aria-live="polite">
+
+                <span id="prediction" class="prediction-value">
+                    —
+                </span>
+
+                <span class="prediction-unit">kWh</span>
+
+            </div>
+
+            <p id="timestamp" class="text-secondary mb-0">
+                Todavía no hay ninguna predicción.
+            </p>
+
+            <hr class="my-4">
+
+            <!-- Trazabilidad -->
+            <h3 class="h6 mb-3">
+                Trazabilidad
+            </h3>
+
+            <div class="row mb-2">
+
+                <div class="col-sm-5 fw-semibold">
+                    Muestra (dataId)
+                </div>
+
+                <div id="dataId" class="col-sm-7 identifier">
+                    —
+                </div>
+
+            </div>
+
+            <div class="row">
+
+                <div class="col-sm-5 fw-semibold">
+                    Predicción (predictionId)
+                </div>
+
+                <div id="predictionId" class="col-sm-7 identifier">
+                    —
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        async function predict() {
+
+            const button = document.getElementById("predictButton");
+            const loading = document.getElementById("loading");
+            const errorBox = document.getElementById("error");
+
+            button.disabled = true;
+            loading.classList.remove("d-none");
+            errorBox.classList.add("d-none");
+
+            try {
+
+                const response = await fetch(
+                    "http://localhost:8080/executions",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({})
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Error del servidor: " + response.status
+                    );
+                }
+
+                const data = await response.json();
+
+                document.getElementById("prediction").textContent =
+                    data.prediction.toFixed(2);
+
+                document.getElementById("timestamp").textContent =
+                    new Date(data.timestamp).toLocaleString("es-ES");
+
+                document.getElementById("dataId").textContent =
+                    data.dataId;
+
+                document.getElementById("predictionId").textContent =
+                    data.predictionId;
+
+            } catch (error) {
+
+                errorBox.textContent =
+                    "No se pudo obtener la predicción. " + error.message;
+
+                errorBox.classList.remove("d-none");
+
+            } finally {
+
+                button.disabled = false;
+                loading.classList.add("d-none");
+
+            }
+        }
+
+    </script>
+
+</body>
+</html>
